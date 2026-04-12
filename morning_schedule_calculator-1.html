@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="format-detection" content="telephone=no, date=no, email=no, address=no" />
+  <title>Baby Schedule Shift Calculator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0e1a;
+      --surface: #12172a;
+      --surface-2: #1a2038;
+      --surface-3: #0e1322;
+      --text: #e8ecf4;
+      --text-dim: #8892a8;
+      --accent: #4f8cff;
+      --accent-glow: rgba(79, 140, 255, 0.15);
+      --green: #3dd68c;
+      --green-dim: rgba(61, 214, 140, 0.12);
+      --green-glow: rgba(61, 214, 140, 0.25);
+      --border: rgba(255,255,255,0.06);
+      --border-hover: rgba(255,255,255,0.12);
+      --radius: 16px;
+      --radius-sm: 12px;
+      --font: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* Kill iOS auto-linked dates/times */
+    a[x-apple-data-detectors] {
+      color: inherit !important;
+      text-decoration: none !important;
+      font-size: inherit !important;
+      font-family: inherit !important;
+      font-weight: inherit !important;
+      line-height: inherit !important;
+      pointer-events: none !important;
+    }
+
+    html { 
+      -webkit-text-size-adjust: 100%;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      min-height: 100dvh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      width: min(480px, 100% - 24px);
+      margin: 0 auto;
+      padding: 20px 0 60px;
+    }
+
+    /* ── Header ── */
+    .header {
+      text-align: center;
+      padding: 20px 0 24px;
+    }
+
+    .header h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      color: var(--text);
+    }
+
+    .header p {
+      font-size: 0.82rem;
+      color: var(--text-dim);
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .card-body {
+      padding: 16px;
+    }
+
+    /* ── Quick Picks ── */
+    .pick-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      margin-bottom: 10px;
+    }
+
+    .picks {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pick {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-dim);
+      font-family: var(--mono);
+      font-size: 0.92rem;
+      font-weight: 600;
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
+      flex: 1 1 auto;
+      min-width: 72px;
+      text-align: center;
+    }
+
+    .pick:hover {
+      border-color: var(--border-hover);
+      background: var(--surface-3);
+    }
+
+    .pick.active {
+      border-color: var(--accent);
+      background: var(--accent-glow);
+      color: var(--accent);
+      box-shadow: 0 0 12px rgba(79,140,255,0.1);
+    }
+
+    /* ── Manual Time ── */
+    .manual-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-top: 12px;
+    }
+
+    .manual-row label {
+      font-size: 0.82rem;
+      color: var(--text-dim);
+      white-space: nowrap;
+      font-weight: 500;
+    }
+
+    input[type="time"] {
+      flex: 1;
+      min-height: 44px;
+      padding: 10px 12px;
+      font-family: var(--mono);
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      text-align: center;
+      max-width: 160px;
+    }
+
+    input[type="time"]::-webkit-date-and-time-value { text-align: center; }
+    input[type="time"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(79,140,255,0.12);
+    }
+
+    /* ── Shift Badge ── */
+    .shift-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-glow);
+      border: 1px solid rgba(79,140,255,0.2);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin-top: 14px;
+    }
+
+    .shift-badge.zero {
+      background: rgba(255,255,255,0.04);
+      border-color: var(--border);
+      color: var(--text-dim);
+    }
+
+    .shift-badge svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    /* ── Copy Button (Hero) ── */
+    .copy-hero {
+      appearance: none;
+      border: none;
+      width: 100%;
+      padding: 16px;
+      font-family: var(--font);
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #031a10;
+      background: linear-gradient(135deg, #3dd68c 0%, #2bc47a 100%);
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
+      margin-bottom: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .copy-hero::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0);
+      transition: background 0.15s ease;
+    }
+
+    .copy-hero:active::after {
+      background: rgba(255,255,255,0.15);
+    }
+
+    .copy-hero.copied {
+      background: linear-gradient(135deg, #2bc47a 0%, #22a866 100%);
+    }
+
+    .copy-hero.copied .copy-label { display: none; }
+    .copy-hero.copied .copied-label { display: inline-flex; }
+    .copy-hero .copied-label { display: none; }
+
+    .copy-inner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .copy-inner svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    /* ── Collapsible Sections ── */
+    .collapse-toggle {
+      appearance: none;
+      border: none;
+      background: none;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      border-bottom: 1px solid transparent;
+      transition: border-color 0.15s ease;
+    }
+
+    .collapse-toggle[aria-expanded="true"] {
+      border-bottom-color: var(--border);
+    }
+
+    .collapse-toggle h2 {
+      font-family: var(--font);
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .collapse-toggle .badge {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--green);
+      background: var(--green-dim);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .chevron {
+      width: 18px;
+      height: 18px;
+      color: var(--text-dim);
+      transition: transform 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .collapse-toggle[aria-expanded="true"] .chevron {
+      transform: rotate(180deg);
+    }
+
+    .collapse-content {
+      display: none;
+      padding: 12px 16px 16px;
+    }
+
+    .collapse-content.open {
+      display: block;
+    }
+
+    /* ── Schedule Items ── */
+    .sched {
+      display: grid;
+      gap: 6px;
+    }
+
+    .sched-item {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      padding: 10px 12px;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .sched-time {
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--green);
+      white-space: nowrap;
+      min-width: 108px;
+    }
+
+    .sched-time.base-time {
+      color: var(--text-dim);
+    }
+
+    .sched-desc {
+      font-size: 0.88rem;
+      color: var(--text);
+      line-height: 1.35;
+    }
+
+    .day-note {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #fbbf24;
+      margin-left: 4px;
+    }
+
+    .day-note.prev { color: #f87171; }
+
+    .ww-tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-glow);
+      border-radius: 5px;
+      padding: 2px 7px;
+      margin-left: 6px;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    /* ── Reset ── */
+    .reset-btn {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-dim);
+      font-family: var(--font);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .reset-btn:hover {
+      border-color: var(--border-hover);
+      color: var(--text);
+    }
+
+    /* ── Toggle Row ── */
+    .toggle-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* ── Animations ── */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card { animation: fadeIn 0.35s ease both; }
+    .card:nth-child(2) { animation-delay: 0.05s; }
+    .card:nth-child(3) { animation-delay: 0.1s; }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 var(--green-glow); }
+      50% { box-shadow: 0 0 20px 4px var(--green-glow); }
+    }
+
+    .copy-hero.pulse {
+      animation: pulse 0.6s ease;
+    }
+
+    /* ── Mobile tweaks ── */
+    @media (max-width: 400px) {
+      .pick { min-width: 60px; padding: 9px 10px; font-size: 0.84rem; }
+      .sched-time { min-width: 90px; font-size: 0.78rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>Baby Wake-Time Calculator</h1>
+      <p>Tap a time, get the shifted schedule, copy it. Base: 7 AM.</p>
+    </div>
+
+    <!-- ── Input Card ── -->
+    <div class="card">
+      <div class="card-body">
+        <div class="pick-label">Quick Pick</div>
+        <div class="picks" id="picks"></div>
+        <div class="manual-row">
+          <label for="wakeTime">Or enter:</label>
+          <input id="wakeTime" type="time" value="07:00" step="60" />
+          <button class="reset-btn" id="resetBtn" type="button">Reset</button>
+        </div>
+        <div class="shift-badge zero" id="shiftBadge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span id="shiftText">No shift — base schedule</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Copy Button ── -->
+    <button class="copy-hero" id="copyBtn" type="button">
+      <span class="copy-inner">
+        <span class="copy-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copy Schedule to Clipboard
+        </span>
+        <span class="copied-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          Copied!
+        </span>
+      </span>
+    </button>
+
+    <!-- ── Shifted Schedule (Collapsible, starts open) ── -->
+    <div class="card">
+      <button class="collapse-toggle" id="shiftedToggle" aria-expanded="true" type="button">
+        <div class="toggle-left">
+          <h2>Today's Schedule</h2>
+          <span class="badge" id="wakeBadge">7 AM</span>
+        </div>
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="collapse-content open" id="shiftedContent">
+        <div class="sched" id="shiftedSchedule"></div>
+      </div>
+    </div>
+
+    <!-- ── Base Schedule (Collapsible, starts collapsed) ── -->
+    <div class="card">
+      <button class="collapse-toggle" id="baseToggle" aria-expanded="false" type="button">
+        <div class="toggle-left">
+          <h2>Original Base Schedule</h2>
+          <span class="badge" style="color:var(--text-dim);background:rgba(255,255,255,0.05);">7 AM</span>
+        </div>
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="collapse-content" id="baseContent">
+        <div class="sched" id="baseSchedule"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const BASE_WAKE = 420; // 7:00 AM in minutes
+
+    const schedule = [
+      { label: 'Wake + full feed',              type: 'point', start: 420 },
+      { label: 'Nap 1',                         type: 'range', start: 540, end: 600, ww: '2h wake window' },
+      { label: 'Full feed',                     type: 'point', start: 600 },
+      { label: 'Nap 2',                         type: 'range', start: 750, end: 840, ww: '2h 30m wake window' },
+      { label: 'Full feed',                     type: 'point', start: 840 },
+      { label: 'Nap 3',                         type: 'range', start: 990, end: 1020, ww: '2h 30m wake window' },
+      { label: 'Full feed',                     type: 'point', start: 1020 },
+      { label: 'Bedtime routine',               type: 'point', start: 1125, ww: '1h 45m wake window' },
+      { label: 'Final feed',                    type: 'point', start: 1155 },
+      { label: 'In crib awake / bedtime',       type: 'point', start: 1170 }
+    ];
+
+    const quickTimes = ['06:00','06:15','06:30','06:45','07:00','07:15','07:30','07:45','08:00'];
+
+    // DOM
+    const wakeInput     = document.getElementById('wakeTime');
+    const resetBtn      = document.getElementById('resetBtn');
+    const copyBtn       = document.getElementById('copyBtn');
+    const picksEl       = document.getElementById('picks');
+    const shiftBadge    = document.getElementById('shiftBadge');
+    const shiftText     = document.getElementById('shiftText');
+    const wakeBadge     = document.getElementById('wakeBadge');
+    const shiftedSched  = document.getElementById('shiftedSchedule');
+    const baseSched     = document.getElementById('baseSchedule');
+    const shiftedToggle = document.getElementById('shiftedToggle');
+    const shiftedContent= document.getElementById('shiftedContent');
+    const baseToggle    = document.getElementById('baseToggle');
+    const baseContent   = document.getElementById('baseContent');
+
+    let currentDelta = 0;
+    let copyTimer = null;
+
+    // ── Helpers ──
+    function parseTime(v) {
+      const [h, m] = v.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function pad(n) { return String(n).padStart(2, '0'); }
+
+    function fmt(mins) {
+      const t = ((mins % 1440) + 1440) % 1440;
+      let h = Math.floor(t / 60);
+      const m = t % 60;
+      const suf = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+      return `${h}:${pad(m)} ${suf}`;
+    }
+
+    function fmtShort(mins) {
+      const t = ((mins % 1440) + 1440) % 1440;
+      let h = Math.floor(t / 60);
+      const m = t % 60;
+      const suf = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+      return m === 0 ? `${h} ${suf}` : `${h}:${pad(m)} ${suf}`;
+    }
+
+    function fmtDelta(d) {
+      if (d === 0) return '0 min';
+      const a = Math.abs(d);
+      const hrs = Math.floor(a / 60);
+      const mins = a % 60;
+      const parts = [];
+      if (hrs) parts.push(`${hrs}h`);
+      if (mins) parts.push(`${mins}m`);
+      return parts.join(' ');
+    }
+
+    function dayNote(mins, delta) {
+      const s = mins + delta;
+      if (s < 0) return 'prev';
+      if (s >= 1440) return 'next';
+      return '';
+    }
+
+    // ── Rendering ──
+    function renderSched(container, delta, isBase) {
+      container.innerHTML = schedule.map(item => {
+        let timeStr;
+        if (item.type === 'range') {
+          timeStr = `${fmt(item.start + delta)} – ${fmt(item.end + delta)}`;
+        } else {
+          timeStr = fmt(item.start + delta);
+        }
+        const dn = dayNote(item.start, delta);
+        const dnHTML = dn === 'prev'
+          ? '<span class="day-note prev">(prev day)</span>'
+          : dn === 'next'
+          ? '<span class="day-note">(next day)</span>'
+          : '';
+        const wwHTML = item.ww ? `<span class="ww-tag">${item.ww}</span>` : '';
+
+        return `<div class="sched-item">
+          <span class="sched-time${isBase ? ' base-time' : ''}">${timeStr}${item.type === 'point' ? dnHTML : ''}</span>
+          <span class="sched-desc">${item.label}${wwHTML}</span>
+        </div>`;
+      }).join('');
+    }
+
+    function scheduleText(delta) {
+      return schedule.map(item => {
+        const ww = item.ww ? `  (${item.ww})` : '';
+        if (item.type === 'range') {
+          return `${fmt(item.start + delta)} – ${fmt(item.end + delta)}  ${item.label}${ww}`;
+        }
+        const dn = dayNote(item.start, delta);
+        const note = dn === 'prev' ? ' (prev day)' : dn === 'next' ? ' (next day)' : '';
+        return `${fmt(item.start + delta)}  ${item.label}${ww}${note}`;
+      }).join('\n');
+    }
+
+    function updateShiftBadge(delta, wakeMins) {
+      if (delta === 0) {
+        shiftBadge.className = 'shift-badge zero';
+        shiftText.textContent = 'No shift — base schedule';
+      } else {
+        shiftBadge.className = 'shift-badge';
+        const dir = delta > 0 ? 'later' : 'earlier';
+        shiftText.textContent = `${fmtDelta(delta)} ${dir} than 7 AM base`;
+      }
+      wakeBadge.textContent = fmtShort(wakeMins);
+    }
+
+    function highlightPick(value) {
+      document.querySelectorAll('.pick').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.time === value);
+      });
+    }
+
+    // ── Calculation ──
+    function calculate() {
+      const val = wakeInput.value || '06:00';
+      const wakeMins = parseTime(val);
+      const delta = wakeMins - BASE_WAKE;
+      currentDelta = delta;
+      updateShiftBadge(delta, wakeMins);
+      renderSched(shiftedSched, delta, false);
+      highlightPick(val);
+
+      // Auto-open shifted schedule if collapsed
+      if (!shiftedContent.classList.contains('open')) {
+        shiftedContent.classList.add('open');
+        shiftedToggle.setAttribute('aria-expanded', 'true');
+      }
+    }
+
+    function setWake(value) {
+      wakeInput.value = value;
+      calculate();
+    }
+
+    // ── Copy ──
+    async function copySchedule() {
+      const text = scheduleText(currentDelta);
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      } catch {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.cssText = 'position:fixed;left:-9999px;opacity:0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          ok = true;
+        } catch { ok = false; }
+      }
+
+      clearTimeout(copyTimer);
+      if (ok) {
+        copyBtn.classList.add('copied', 'pulse');
+        copyTimer = setTimeout(() => {
+          copyBtn.classList.remove('copied', 'pulse');
+        }, 1400);
+      }
+    }
+
+    // ── Collapse Logic ──
+    function toggleCollapse(toggleBtn, content) {
+      const isOpen = content.classList.contains('open');
+      content.classList.toggle('open', !isOpen);
+      toggleBtn.setAttribute('aria-expanded', String(!isOpen));
+    }
+
+    // ── Quick Picks Build ──
+    function buildPicks() {
+      picksEl.innerHTML = quickTimes.map(t => {
+        const display = fmtShort(parseTime(t));
+        return `<button type="button" class="pick" data-time="${t}">${display}</button>`;
+      }).join('');
+    }
+
+    // ── Events ──
+    picksEl.addEventListener('click', e => {
+      const btn = e.target.closest('.pick');
+      if (!btn) return;
+      setWake(btn.dataset.time);
+    });
+
+    resetBtn.addEventListener('click', () => setWake('07:00'));
+    copyBtn.addEventListener('click', copySchedule);
+    wakeInput.addEventListener('input', calculate);
+    wakeInput.addEventListener('change', calculate);
+    shiftedToggle.addEventListener('click', () => toggleCollapse(shiftedToggle, shiftedContent));
+    baseToggle.addEventListener('click', () => toggleCollapse(baseToggle, baseContent));
+
+    // ── Init ──
+    buildPicks();
+    renderSched(baseSched, 0, true);
+    calculate();
+  </script>
+</body>
+</html>
